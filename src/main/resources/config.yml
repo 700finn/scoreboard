@@ -1,0 +1,8 @@
+# Titel des Scoreboards (MiniMessage-Format)
+title: "<gold><bold>Statistiken"
+
+# Nachrichten (MiniMessage-Format)
+messages:
+  enabled: "<green>Scoreboard wurde eingeschaltet."
+  disabled: "<red>Scoreboard wurde ausgeschaltet."
+  players-only: "<red>Dieser Befehl ist nur für Spieler."
