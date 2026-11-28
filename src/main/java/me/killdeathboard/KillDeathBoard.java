@@ -114,40 +114,44 @@ public final class KillDeathBoard extends JavaPlugin implements Listener, Comman
     // ------------------------------------------------------------------
 
     private void updateBoard(Player p) {
-        UUID id = p.getUniqueId();
+        try {
+            UUID id = p.getUniqueId();
 
-        if (disabled.contains(id)) {
-            p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
-            boards.remove(id);
-            return;
+            if (disabled.contains(id)) {
+                p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+                boards.remove(id);
+                return;
+            }
+
+            Scoreboard board = boards.computeIfAbsent(id,
+                    k -> Bukkit.getScoreboardManager().getNewScoreboard());
+
+            Component title = MM.deserialize(getConfig().getString("title", "<gold><bold>Statistiken"));
+            Objective obj = board.getObjective(OBJECTIVE);
+            if (obj == null) {
+                obj = board.registerNewObjective(OBJECTIVE, Criteria.DUMMY, title);
+                obj.setDisplaySlot(DisplaySlot.SIDEBAR);
+            } else {
+                obj.displayName(title);
+            }
+
+            // alte Zeilen entfernen
+            for (String entry : new HashSet<>(board.getEntries())) {
+                board.resetScores(entry);
+            }
+
+            int[] s = stats(id);
+            double kd = s[1] == 0 ? s[0] : (double) s[0] / s[1];
+
+            obj.getScore("§r").setScore(4);
+            obj.getScore("§7Kills: §a" + s[0]).setScore(3);
+            obj.getScore("§7Deaths: §c" + s[1]).setScore(2);
+            obj.getScore("§7K/D: §e" + String.format(Locale.US, "%.2f", kd)).setScore(1);
+
+            p.setScoreboard(board);
+        } catch (Exception ex) {
+            getLogger().warning("Scoreboard für " + p.getName() + " konnte nicht gesetzt werden: " + ex);
         }
-
-        Scoreboard board = boards.computeIfAbsent(id,
-                k -> Bukkit.getScoreboardManager().getNewScoreboard());
-
-        Component title = MM.deserialize(getConfig().getString("title", "<gold><bold>Statistiken"));
-        Objective obj = board.getObjective(OBJECTIVE);
-        if (obj == null) {
-            obj = board.registerNewObjective(OBJECTIVE, Criteria.DUMMY, title);
-            obj.setDisplaySlot(DisplaySlot.SIDEBAR);
-        } else {
-            obj.displayName(title);
-        }
-
-        // alte Zeilen entfernen
-        for (String entry : new HashSet<>(board.getEntries())) {
-            board.resetScores(entry);
-        }
-
-        int[] s = stats(id);
-        double kd = s[1] == 0 ? s[0] : (double) s[0] / s[1];
-
-        obj.getScore("§r").setScore(4);
-        obj.getScore("§7Kills: §a" + s[0]).setScore(3);
-        obj.getScore("§7Deaths: §c" + s[1]).setScore(2);
-        obj.getScore("§7K/D: §e" + String.format(Locale.US, "%.2f", kd)).setScore(1);
-
-        p.setScoreboard(board);
     }
 
     // ------------------------------------------------------------------
@@ -156,7 +160,13 @@ public final class KillDeathBoard extends JavaPlugin implements Listener, Comman
 
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
-        updateBoard(e.getPlayer());
+        Player p = e.getPlayer();
+        // kurz warten, bis die Verbindung des Spielers fertig aufgebaut ist
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (p.isOnline()) {
+                updateBoard(p);
+            }
+        }, 20L);
     }
 
     @EventHandler
