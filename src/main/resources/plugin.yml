@@ -1,0 +1,15 @@
+name: KillDeathBoard
+version: '${project.version}'
+main: me.killdeathboard.KillDeathBoard
+api-version: '1.21.11'
+description: Scoreboard mit Kill/Death-Anzeige
+commands:
+  scoreboard:
+    description: Schaltet das Scoreboard an oder aus
+    aliases: [sb]
+    permission: killdeathboard.toggle
+    usage: /scoreboard [on|off]
+permissions:
+  killdeathboard.toggle:
+    description: Erlaubt /scoreboard und /sb
+    default: true
